@@ -8,12 +8,14 @@
 #jcj-webinar p.jw-line{margin:0;padding:0;color:#0e140e;background:transparent;font:700 17px/1.35 'Source Sans 3','Segoe UI',system-ui,sans-serif;letter-spacing:.01em;overflow-wrap:anywhere}
 #jcj-webinar a.jw-btn{display:inline-block;margin:0;padding:10px 22px;background:#0e140e;color:#F4F2EA;font:800 15px/1.2 'Montserrat','Segoe UI',Arial,sans-serif;text-decoration:none;border:0;border-radius:999px;white-space:nowrap}
 #jcj-webinar a.jw-btn:hover,#jcj-webinar a.jw-btn:focus-visible{background:#1d2a1d;color:#FFFFFF;outline:2px solid #0e140e;outline-offset:2px}
+#jcj-webinar img.jw-exp{display:none}
 </style>
-<div id="jcj-webinar" role="region" aria-label="Free live class">
+<div id="jcj-webinar" role="region" aria-label="{{LABEL}}">
   <div class="jw-in">
     {{IMAGE}}
-    <p class="jw-line">FREE LIVE CLASS · Thu Nov 19 · 4 PM PT / 7 PM ET · Are You Fatigued or Bloated?</p>
-    <a class="jw-btn" href="https://go.mucusfreelife.com/webinar-jc-site" target="_blank" rel="noopener">Register free</a>
+    <p class="jw-line">{{LINE}}</p>
+    <a class="jw-btn" href="{{URL}}" target="_blank" rel="noopener">{{BUTTON}}</a>
   </div>
+  <img class="jw-exp" src="" alt="" aria-hidden="true" onerror="if(Date.now()&gt;={{EXPIRES_MS}}){var b=document.getElementById('jcj-webinar');if(b)b.remove();}">
 </div>
 <!-- jcj-webinar-banner:end -->

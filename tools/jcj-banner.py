@@ -13,9 +13,24 @@
 # Then:   py -3.12 tools\check-site-nav.py  must PASS before any push.
 
 import base64, sys
+from datetime import datetime, timezone
 from pathlib import Path
 
-BANNER_ON = True  # Fri 20 Nov 2026: set to False, run this script, run check-site-nav.py, commit, push.
+BANNER_ON = True
+
+# THE CURRENT BANNER: one block of settings, swapped per campaign.
+# 28 Nov 2026: Spira's December 30-Day Transition Diet Bootcamp, copy word for word from his promoter kit
+# (claude.ai/artifact/KWXUmyw5D14T16dLfD52d7, "Website banner · jcsjournals.com"), through Sunday night.
+# (Before it: the Thu 19 Nov free live class, go.mucusfreelife.com/webinar-jc-site, left up by mistake to 28 Nov.)
+LABEL = "30-Day Transition Diet Bootcamp"
+LINE = ("Tired of falling off the wagon? Prof. Spira's live 30-Day Transition Diet Bootcamp starts Mon, Nov 30. "
+        "Calls close Sun, Nov 29.")
+BUTTON = "Book your free Clarity Call"
+URL = "https://go.mucusfreelife.com/bootcamp-jc-site"
+USE_IMAGE = False  # the kit asks for one line and a button; landscape.webp is the 19 Nov class picture
+# The banner REMOVES ITSELF in the visitor's browser from this moment: Sun 29 Nov 11:59 PM ET = Mon 30 Nov 05:00 UTC.
+# Guard earned 28 Nov 2026: the 19 Nov banner was due off "Friday" by hand and was still live 9 days later.
+EXPIRES_UTC = datetime(2026, 11, 30, 5, 0, tzinfo=timezone.utc)
 
 ROOT = Path(__file__).resolve().parent.parent
 SRC, DST = ROOT / "td101page", ROOT / "jcj"
@@ -23,7 +38,6 @@ PART = ROOT / "src" / "jcj-banner" / "webinar-banner.html"
 IMGS = [ROOT / "src" / "jcj-banner" / "landscape.webp", ROOT / "src" / "jcj-banner" / "landscape.jpg"]
 NAV = "<!-- jcj-sitenav:start"
 B_START, B_END = "<!-- jcj-webinar-banner:start", "<!-- jcj-webinar-banner:end -->"
-URL = "https://go.mucusfreelife.com/webinar-jc-site"
 
 
 def fail(msg):
@@ -33,16 +47,28 @@ def fail(msg):
 
 def banner_block():
     part = PART.read_text(encoding="utf-8")
-    img = next((p for p in IMGS if p.is_file()), None)
+    img = next((p for p in IMGS if p.is_file()), None) if USE_IMAGE else None
     tag = ""
     if img:
         mime = "image/webp" if img.suffix == ".webp" else "image/jpeg"
         data = base64.b64encode(img.read_bytes()).decode("ascii")
         tag = (f'<a class="jw-img" href="{URL}" target="_blank" rel="noopener">'
-               f'<img src="data:{mime};base64,{data}" width="1200" height="630" alt="Free live class, Thu Nov 19"></a>')
-    if part.count("{{IMAGE}}") != 1:
-        fail("part file must hold {{IMAGE}} exactly once")
-    block = part.replace("{{IMAGE}}", tag).rstrip("\n") + "\n"
+               f'<img src="data:{mime};base64,{data}" width="1200" height="630" alt="{LABEL}"></a>')
+    expires_ms = str(int(EXPIRES_UTC.timestamp() * 1000))
+    fills = {"{{IMAGE}}": tag, "{{LABEL}}": LABEL, "{{LINE}}": LINE, "{{BUTTON}}": BUTTON, "{{URL}}": URL,
+             "{{EXPIRES_MS}}": expires_ms}
+    for k, v in fills.items():
+        if part.count(k) != 1:
+            fail(f"part file must hold {k} exactly once, holds it {part.count(k)} times")
+        part = part.replace(k, v)
+    if "{{" in part:
+        fail("part file holds a placeholder this script does not fill")
+    block = part.rstrip("\n") + "\n"
+    for s in (LINE, BUTTON, f"Date.now()&gt;={expires_ms}"):
+        if block.count(s) != 1:
+            fail(f"banner block lost {s[:40]!r}")
+    if "webinar-jc-site" in block or "Nov 19" in block:
+        fail("banner block still carries the 19 Nov class")
     for s, n in ((B_START, 1), (B_END, 1), (f'href="{URL}"', 2 if img else 1), ('target="_blank"', 2 if img else 1)):
         if block.count(s) != n:
             fail(f"banner block holds {s!r} {block.count(s)} times, want {n}")
@@ -61,6 +87,9 @@ def main():
         (DST / "jcj.html").write_bytes(html.encode("utf-8"))
         print("jcj-banner: OFF, jcj/ is a byte copy of td101page/")
         return
+    if datetime.now(timezone.utc) >= EXPIRES_UTC:
+        fail(f"BANNER_ON but the banner expired {EXPIRES_UTC:%Y-%m-%d %H:%M} UTC; set BANNER_ON = False "
+             "(or a new campaign and date), never ship a stale banner")
     if html.count(NAV) != 1:
         fail(f"menu start marker found {html.count(NAV)} times, want 1")
     block, has_img = banner_block()
